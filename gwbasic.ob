@@ -68,6 +68,9 @@ VAR
   inData: BOOLEAN;
   running, quit, trace, freshStmt: BOOLEAN;
   column, traced: INTEGER;
+  keys: ARRAY 10 OF ARRAY 16 OF CHAR;   (* textes des touches F1 à F10 *)
+  keyBar: BOOLEAN;
+  fgCode, bgCode: INTEGER;              (* couleurs ANSI de COLOR, -1 si aucune *)
   seed: LONGREAL;
   evalExpr: EvalProc;
 
@@ -308,12 +311,76 @@ BEGIN
 END PrintInt;
 
 PROCEDURE Ansi(a, b: INTEGER; cmd: CHAR);
+VAR save: INTEGER;
 BEGIN
+  save := column;
   Out.Char(1BX); Out.Char("[");
   PrintInt(a);
   IF b >= 0 THEN Print(";"); PrintInt(b) END;
-  Out.Char(cmd)
+  Out.Char(cmd);
+  column := save    (* une séquence ANSI n'occupe aucune colonne *)
 END Ansi;
+
+PROCEDURE Esc(s: ARRAY OF CHAR);
+BEGIN
+  Out.Char(1BX); Out.String(s)
+END Esc;
+
+(* Redessine la ligne 25 sans déplacer le curseur. *)
+PROCEDURE ShowFunctionKeys;
+VAR i, j, n: INTEGER;
+BEGIN
+  Esc("[s"); Esc("[25;1H"); Esc("[0m"); Esc("[2K");
+  IF keyBar THEN
+    FOR i := 0 TO 9 DO
+      Out.Char(CHR(ORD("0") + (i + 1) MOD 10));
+      Esc("[7m");
+      j := 0; n := 0;
+      WHILE (n < 6) & (keys[i][j] # 0X) DO
+        IF keys[i][j] # 0DX THEN Out.Char(keys[i][j]); INC(n) END;
+        INC(j)
+      END;
+      Esc("[0m");
+      IF i < 9 THEN
+        FOR j := n TO 6 DO Out.Char(" ") END
+      END
+    END
+  END;
+  IF fgCode >= 0 THEN Ansi(fgCode, -1, "m") END;
+  IF bgCode >= 0 THEN Ansi(bgCode, -1, "m") END;
+  Esc("[u")
+END ShowFunctionKeys;
+
+(* La barre affichée, le défilement se limite aux lignes 1 à 24. *)
+PROCEDURE SetKeyBar(on: BOOLEAN);
+BEGIN
+  keyBar := on;
+  Esc("[s");
+  IF on THEN Esc("[1;24r") ELSE Esc("[r") END;
+  Esc("[u");
+  ShowFunctionKeys
+END SetKeyBar;
+
+PROCEDURE InitKeys;
+
+  PROCEDURE Define(i: INTEGER; text: ARRAY OF CHAR; last: CHAR);
+  BEGIN
+    Copy(text, keys[i]);
+    IF last # 0X THEN AddChar(keys[i], last) END
+  END Define;
+
+BEGIN
+  Define(0, "LIST ", 0X);
+  Define(1, "RUN", 0DX);
+  Define(2, "LOAD", 22X);
+  Define(3, "SAVE", 22X);
+  Define(4, "CONT", 0DX);
+  Define(5, ",", 22X); Append(keys[5], "LPT1");
+  Define(6, "TRON", 0DX);
+  Define(7, "TROFF", 0DX);
+  Define(8, "KEY ", 0X);
+  Define(9, "SCREEN", 0X)
+END InitKeys;
 
 (* Lit une ligne au clavier. La fin de l'entrée termine l'interpréteur. *)
 PROCEDURE ReadLine(VAR s: String);
@@ -2312,11 +2379,11 @@ VAR f, b: INTEGER;
 BEGIN
   IF Peek() # "," THEN
     f := EvalInt();
-    IF (err = 0) & (f >= 0) THEN Ansi(Code(f MOD 16, 30), -1, "m") END
+    IF (err = 0) & (f >= 0) THEN fgCode := Code(f MOD 16, 30); Ansi(fgCode, -1, "m") END
   END;
   IF Accept(",") THEN
     b := EvalInt();
-    IF (err = 0) & (b >= 0) THEN Ansi(Code(b MOD 8, 40), -1, "m") END
+    IF (err = 0) & (b >= 0) THEN bgCode := Code(b MOD 8, 40); Ansi(bgCode, -1, "m") END
   END
 END DoColor;
 
@@ -2329,6 +2396,33 @@ BEGIN
   IF (err = 0) & ((row < 1) OR (col < 1)) THEN Error(5) END;
   IF err = 0 THEN Ansi(row, col, "H"); column := col - 1 END
 END DoLocate;
+
+PROCEDURE DoKey;
+VAR n, i, j: INTEGER; s: String;
+BEGIN
+  IF Match("ON") THEN SetKeyBar(TRUE)
+  ELSIF Match("OFF") THEN SetKeyBar(FALSE)
+  ELSIF Match("LIST") THEN
+    FOR i := 0 TO 9 DO
+      Print("F"); PrintInt(i + 1); Print(" ");
+      j := 0;
+      WHILE keys[i][j] # 0X DO
+        IF keys[i][j] # 0DX THEN PutC(keys[i][j]) END;
+        INC(j)
+      END;
+      NewLine
+    END
+  ELSIF Peek() = "(" THEN Error(73)    (* KEY(n) ON : événements non offerts *)
+  ELSE
+    n := EvalInt(); Expect(",");
+    IF err = 0 THEN EvalStr(s) END;
+    IF (err = 0) & ((n < 1) OR (n > 10)) THEN Error(5) END;
+    IF err = 0 THEN
+      Copy(s, keys[n - 1]);
+      IF keyBar THEN ShowFunctionKeys END
+    END
+  END
+END DoKey;
 
 PROCEDURE Help;
 BEGIN
@@ -2442,13 +2536,13 @@ BEGIN
       IF res > 1 THEN Error(53) END
     END
   ELSIF Match("CLS") THEN
-    Out.Char(1BX); Print("[2J"); Ansi(1, 1, "H"); column := 0
+    Esc("[2J"); Ansi(1, 1, "H"); column := 0;
+    IF keyBar THEN ShowFunctionKeys END
   ELSIF Match("COLOR") THEN DoColor
   ELSIF Match("LOCATE") THEN DoLocate
   ELSIF Match("BEEP") THEN Out.Char(7X)
   ELSIF Match("WIDTH") THEN n := EvalInt()
-  ELSIF Match("KEY") THEN
-    IF Match("OFF") OR Match("ON") THEN ELSE Error(73) END
+  ELSIF Match("KEY") THEN DoKey
   ELSIF Match("SCREEN") THEN
     n := EvalInt();
     IF (err = 0) & (n # 0) THEN Error(73) END
@@ -2569,10 +2663,13 @@ BEGIN
   column := 0; seed := 327680.0; err := 0;
   direct[0] := 0X; buf[0] := 0X; cur := -1; pos := 0; stmtLine := -1;
   ClearVars;
+  InitKeys; keyBar := FALSE; fgCode := -1; bgCode := -1;
   s[0] := 0X;
   IF Args.Count() > 1 THEN Args.Get(1, s) END;
   IF (s = "/?") OR (s = "--help") OR (s = "-h") THEN Help
   ELSE
+    Esc("[2J"); Esc("[H");
+    SetKeyBar(TRUE);
     PrintLn("GW-BASIC Clone 0.83 - Clone Oberon de corail, MS-DOS-0, GWBASIC-0");
     PrintLn("Licence libre et open source MIT 2021, 2022, 2024, 2026");
     PrintLn("Écrit par Sylvain Maltais");
@@ -2588,7 +2685,8 @@ BEGIN
       ReadLine(s);
       IF ~quit THEN ProcessLine(s) END
     END;
-    CloseAll
+    CloseAll;
+    IF keyBar THEN SetKeyBar(FALSE) END
   END
 END Main;
 
