@@ -5,7 +5,7 @@ corail-DarkOliveGreen est un suite d'utilitaires écrit en Oberon
 
 | Commande | Description |
 |----------|-------------|
-| `gwbasic.ob` | Interpréteur GW-BASIC en mode texte, clone de [GWBASIC.PAS](https://github.com/gladir/corail/blob/master/GWBASIC.PAS) du projet Corail |
+| `gwbasic.ob2` | Interpréteur GW-BASIC en mode texte, clone de [GWBASIC.PAS](https://github.com/gladir/corail/blob/master/GWBASIC.PAS) du projet Corail |
 
 ## Compilation
 
@@ -15,17 +15,17 @@ Chaque commande tient dans un seul fichier et n'utilise que les modules intégr�
 OS/2 (cible par défaut) :
 
 ```bash
-OBERONC gwbasic.ob
+OBERONC gwbasic.ob2
 ```
 
 Windows 32 bits :
 
 ```bash
-OBERONC /T:WIN gwbasic.ob
+OBERONC /T:WIN gwbasic.ob2
 ```
 
 La cible MS-DOS (`/T:DOS`) refuse les tableaux de plus de 64 Ko : il faut d'abord réduire les
-constantes `MaxSym` et `MaxCell` au début de `gwbasic.ob` (par exemple à 100 et 1000).
+constantes `MaxSym` et `MaxCell` au début de `gwbasic.ob2` (par exemple à 100 et 1000).
 
 ## GWBASIC
 
