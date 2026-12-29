@@ -49,7 +49,7 @@ RUN
 - **Instructions** : `LET`, `IF/THEN/ELSE`, `FOR/NEXT`, `WHILE/WEND`, `GOTO`, `GOSUB/RETURN`, `ON ... GOTO/GOSUB`, `END`, `STOP`, `REM`
 - **Données** : `DIM`, `ERASE`, `OPTION BASE`, `DATA/READ/RESTORE`, `SWAP`, `DEFINT/DEFSNG/DEFDBL/DEFSTR`, `DEF FN`, `RANDOMIZE`
 - **Erreurs** : `ON ERROR GOTO`, `RESUME`, `ERROR`, `ERR`, `ERL`
-- **Console** : `PRINT`, `PRINT USING`, `WRITE`, `INPUT`, `LINE INPUT`, `CLS`, `COLOR`, `LOCATE`, `BEEP` (couleurs et curseur par séquences ANSI)
+- **Console** : `PRINT`, `PRINT USING`, `WRITE`, `INPUT`, `LINE INPUT`, `CLS`, `COLOR`, `LOCATE`, `BEEP`, `KEY ON/OFF/LIST`, `KEY n,"texte"` (couleurs, curseur et barre des touches par séquences ANSI)
 - **Fichiers séquentiels** : `OPEN`, `CLOSE`, `PRINT #`, `WRITE #`, `INPUT #`, `LINE INPUT #`, `EOF`, `LOF`, `KILL`, `NAME`
 - **Fonctions** : `ABS`, `ASC`, `ATN`, `CDBL`, `CHR$`, `CINT`, `COS`, `CSNG`, `EXP`, `FIX`, `FRE`, `HEX$`, `INSTR`, `INT`, `LEFT$`, `LEN`, `LOG`, `LTRIM$`, `MID$`, `OCT$`, `POS`, `RIGHT$`, `RND`, `RTRIM$`, `SGN`, `SIN`, `SPACE$`, `SPC`, `SQR`, `STR$`, `STRING$`, `TAB`, `TAN`, `TRIM$`, `VAL`
 
@@ -58,7 +58,9 @@ RUN
 - Mode texte seulement : le graphisme, le son, `PEEK/POKE`, les fichiers à accès direct et
   l'accès au système (`SHELL`, `FILES`, etc.) ne sont pas offerts. La plupart de ces instructions
   affichent `Fonction avancée`.
-- `INKEY$`, `DATE$`, `TIME$`, `TIMER`, `AUTO` et `EDIT` ne sont pas offerts, ni les touches de fonction.
+- `INKEY$`, `DATE$`, `TIME$`, `TIMER`, `AUTO` et `EDIT` ne sont pas offerts.
+- La barre des 10 touches de fonction s'affiche sur la ligne 25, mais appuyer sur F1 à F10
+  n'insère pas le texte.
 - Les mots réservés doivent être séparés des noms de variables (`FOR I=1 TO 3`, pas `FORI=1TO3`).
 - Une chaîne ne peut pas contenir `CHR$(0)`.
 
